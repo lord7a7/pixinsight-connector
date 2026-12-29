@@ -117,12 +117,18 @@ export function readXisfHeader(file) {
     const elements = xmlElements(buf.toString('utf8'));
     const keywords = new Map();
     const properties = new Map();
+    // One entry per file. Later images cannot supply a missing keyword or
+    // complete a partial astrometric solution for the first image.
+    let img;
     for (const { name, attrs, text } of elements) {
+      if (name === 'Image') {
+        if (img) break;
+        img = attrs;
+      }
       if (name === 'FITSKeyword' && attrs.name && !keywords.has(attrs.name)) keywords.set(attrs.name, unquote(attrs.value ?? ''));
       if (name === 'Property' && attrs.id && !properties.has(attrs.id)) properties.set(attrs.id, attrs.value ?? text);
     }
-    const img = elements.find((e) => e.name === 'Image')?.attrs ?? {};
-    return headerFacts({ keywords, properties, geometry: img.geometry ?? null, colorSpace: img.colorSpace ?? null });
+    return headerFacts({ keywords, properties, geometry: img?.geometry ?? null, colorSpace: img?.colorSpace ?? null });
   } catch {
     return null;
   } finally {
