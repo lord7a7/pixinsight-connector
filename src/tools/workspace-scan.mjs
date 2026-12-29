@@ -80,8 +80,13 @@ function xmlElements(xml) {
 function headerFacts({ keywords, properties, geometry, colorSpace }) {
   const kw = (name) => (keywords.has(name) ? keywords.get(name) : null);
   const exp = kw('EXPTIME') || kw('EXPOSURE');
+  // Missing CD entries default to zero. A quarter turn can have only the two off-diagonal terms.
+  const nonzeroCD = (name) => {
+    const value = Number(kw(name)?.replace('D', 'E'));
+    return Number.isFinite(value) && value !== 0;
+  };
   const wcsKeywords = ['CTYPE1', 'CTYPE2', 'CRVAL1', 'CRVAL2'].every((k) => kw(k))
-    && ['CD1_1', 'CDELT1', 'PC1_1'].some((k) => kw(k));
+    && (['CD1_1', 'CDELT1', 'PC1_1'].some((k) => kw(k)) || (nonzeroCD('CD1_2') && nonzeroCD('CD2_1')));
   return {
     geometry,
     colorSpace,

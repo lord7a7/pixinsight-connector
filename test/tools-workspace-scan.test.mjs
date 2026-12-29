@@ -125,6 +125,23 @@ test('hasWCS: WCS keywords (CTYPE, CRVAL and a CD/CDELT/PC matrix) are a solutio
     { 'cd.xisf': true, 'cdelt.xisf': true, 'pc.xisf': true, 'nomatrix.xisf': false, 'crval.xisf': false });
 });
 
+test('hasWCS: a quarter turn can omit both zero diagonal CD entries', async (t) => {
+  const wcs = { CTYPE1: "'RA---TAN'", CTYPE2: "'DEC--TAN'", CRVAL1: '150.1', CRVAL2: '20.2', CRPIX1: '50', CRPIX2: '50' };
+  const rotated = { ...wcs, CD1_2: '-4.2E-4', CD2_1: '4.2E-4' };
+  const header = (fields) => xisf(image(Object.entries(fields).map(([k, v]) => kw(k, v)).join('')));
+  const f = await scanFiles(t, {
+    'rotated.fits': fits([card('SIMPLE', 'T'), card('BITPIX', '16'), card('NAXIS', '2'), card('NAXIS1', '100'), card('NAXIS2', '100'),
+      ...Object.entries(rotated).map(([k, v]) => card(k, v))]),
+    'rotated.xisf': header({ ...rotated, CD2_1: '4.2D-4' }),
+    'partial.xisf': header({ ...wcs, CD1_2: '-4.2E-4' }),
+    'singular.xisf': header({ ...rotated, CD1_2: '0' }),
+  });
+  assert.equal(f['rotated.fits'].hasWCS, true);
+  assert.equal(f['rotated.xisf'].hasWCS, true);
+  assert.equal(f['partial.xisf'].hasWCS, false);
+  assert.equal(f['singular.xisf'].hasWCS, false);
+});
+
 // The solution PixInsight 1.8.9-2 to 1.9.4 wrote: the core properties as PCL:AstrometricSolution:*.
 const LEGACY_SOLUTION =
   '<Property id="PCL:AstrometricSolution:ProjectionSystem" type="String" value="Gnomonic"/>' +
