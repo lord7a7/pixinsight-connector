@@ -319,3 +319,21 @@ test('a file with a .fits name that is not FITS is listed with no header facts',
   assert.equal(f['junk.fits'].filter, null);
   assert.equal('hasWCS' in f['junk.fits'], false);
 });
+
+test('scan_workspace keeps the metadata and geometry of the same XISF image', async (t) => {
+  const first = image(kw('OBJECT', "'First'") + STANDARD_CORE);
+  const second = image(kw('FILTER', "'Red'") + kw('EXPTIME', '60') + STANDARD_REFERENCE_PIXEL)
+    .replace('4000:3000:1', '800:600:1');
+  const files = await scanFiles(t, {
+    'pair.xisf': xisf(first + second),
+    'empty.xisf': xisf('<Image geometry="10:10:1" colorSpace="Gray" sampleFormat="UInt16" location="attachment:4096:200"/>' + image(STANDARD_SOLUTION)),
+  });
+  const pair = files['pair.xisf'];
+  assert.equal(pair.geometry, '4000:3000:1');
+  assert.equal(pair.object, 'First');
+  assert.equal(pair.hasWCS, false, 'two incomplete solutions do not make one complete solution');
+  assert.equal(pair.filter, null);
+  assert.equal(pair.exposureS, null);
+  assert.equal(files['empty.xisf'].geometry, '10:10:1');
+  assert.equal(files['empty.xisf'].hasWCS, false);
+});
